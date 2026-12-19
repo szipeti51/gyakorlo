@@ -151,7 +151,7 @@
   <main class="grid" id="games-grid"></main>
 
   <script>
-    const JATEKOK = [
+    const  = [
       { ikon: "🔐", nev: "1. Retro Számzár (Kódtörő)", fajl: "jatekok/szamzar.html", leiras: "Törd fel a titkos számkombinációt a legkevesebb próbálkozással." },
       { ikon: "🃏", nev: "2. Szín-párosító Memória", fajl: "jatekok/memoria.html", leiras: "Keresd meg az összes azonos színpárt." },
       { ikon: "⚡", nev: "3. Villámreakció (LED-vadász)", fajl: "jatekok/villamreakcio.html", leiras: "Nyomd meg a felvillanó gombokat minél gyorsabban." },
