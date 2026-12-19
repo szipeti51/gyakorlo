@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Retro Számzár / Kódtörő (Bulls & Cows)</title>
+  <style>
+    :root {
+      --bg-graphite-1: #2b2e33;
+      --bg-graphite-2: #181a1d;
+      --console-body: #e8e3d5;
+      --console-light: #f6f2e7;
+      --console-shadow: #c5beab;
+      --console-dark-edge: #9d9684;
+      --screen-bezel: #222326;
+      --screen-inner: #131417;
+      --text-main: #2e2d29;
+      --text-muted: #656259;
+      --lcd-bg: #8fa382;
+      --lcd-text: #1b2616;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 60%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(0, 0, 0, 0.14) 0px,
+          rgba(0, 0, 0, 0.14) 2px,
+          transparent 2px,
+          transparent 10px
+        ),
+        radial-gradient(circle at 50% 30%, var(--bg-graphite-1), var(--bg-graphite-2));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .console-wrapper {
+      width: 100%;
+      max-width: 450px;
+      height: 100%;
+      max-height: 850px;
+      margin: 0 auto;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      filter: drop-shadow(0 22px 32px rgba(0, 0, 0, 0.65));
+    }
+
+    .console-top-notch {
+      width: 48%;
+      height: 11px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, var(--console-light) 0%, var(--console-body) 100%);
+      border-radius: 14px 14px 0 0;
+      margin-left: 16px;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.85);
+      position: relative;
+      z-index: 1;
+    }
+
+    .console-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      background: linear-gradient(165deg, var(--console-light) 0%, var(--console-body) 60%, #dfd8c8 100%);
+      border-radius: 24px 30px 30px 30px;
+      padding: 9px 13px 11px 13px;
+      box-shadow:
+        inset 0 3px 6px rgba(255, 255, 255, 0.92),
+        inset 0 -7px 14px var(--console-shadow),
+        0 6px 0 var(--console-dark-edge);
+      border: 2px solid #d4cebe;
+      position: relative;
+      z-index: 2;
+      margin-top: -3px;
+    }
+
+    .screw {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #c7c0ad, #8f8876);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.8);
+      pointer-events: none;
+    }
+    .screw::after {
+      content: "";
+      position: absolute;
+      top: 3.5px;
+      left: 1.5px;
+      width: 5px;
+      height: 1px;
+      background: rgba(0, 0, 0, 0.45);
+      transform: rotate(35deg);
+    }
+    .screw.tl { top: 7px; left: 9px; }
+    .screw.tr { top: 7px; right: 9px; }
+    .screw.bl { bottom: 7px; left: 9px; }
+    .screw.br { bottom: 7px; right: 9px; }
+
+    .console-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 4px;
+      padding: 0 6px;
+    }
+
+    .brand-label {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #4f4c43;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .power-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f1c40f;
+      box-shadow: 0 0 6px #f1c40f;
+      transition: background 0.25s, box-shadow 0.25s;
+      flex-shrink: 0;
+    }
+
+    .power-led.active {
+      background: #2ecc71;
+      box-shadow: 0 0 7px #2ecc71;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-pill-btn {
+      background: linear-gradient(180deg, #f3efe4, #d6cfbd);
+      border: 1px solid #b5ae9c;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      text-decoration: none;
+      box-shadow: 0 2px 0 #a9a290, inset 0 1px 1px #fff;
+      transition: transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .mini-pill-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #a9a290;
+    }
+
+    .mini-pill-btn.home-pill {
+      background: linear-gradient(180deg, #fff1cf, #f59e0b);
+      border-color: #b45309;
+      color: #181a1f;
+      box-shadow: 0 2px 0 #92400e, inset 0 1px 1px rgba(255, 255, 255, 0.65);
+    }
+
+    .mini-pill-btn.home-pill:active {
+      box-shadow: 0 0 0 #92400e;
+    }
+
+    .mini-pill-btn.hard-mode {
+      background: linear-gradient(180deg, #ffe5b4, #f0be6d);
+      border-color: #c28e38;
+      color: #4a2e00;
+    }
+
+    .top-deck {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1.16fr 1fr;
+      gap: 7px;
+    }
+
+    .secret-vault {
+      background: linear-gradient(145deg, #2b2c30, #18191c);
+      border-radius: 14px;
+      padding: 6px 8px;
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.88),
+        0 2px 0 rgba(255, 255, 255, 0.78);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .vault-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .vault-title {
+      color: #a6aab3;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .vault-status {
+      font-size: 9px;
+      font-weight: 800;
+      color: #f1c40f;
+    }
+
+    .secret-slots {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .digit-card {
+      aspect-ratio: 1 / 1.08;
+      perspective: 600px;
+      position: relative;
+    }
+
+    .digit-card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .digit-card.revealed .digit-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .digit-front, .digit-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 9px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 900;
+    }
+
+    .digit-front {
+      background: linear-gradient(145deg, #3c3f46, #23252a);
+      border: 1.5px solid #525660;
+      color: #e0c36c;
+      font-size: 17px;
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.16), 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .digit-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(180deg, #43a047 0%, #246b28 100%);
+      border: 1.5px solid #80ff9e;
+      color: #ffffff;
+      font-size: 19px;
+      box-shadow: 0 0 10px rgba(46, 204, 113, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    }
+
+    .digit-card.hint-revealed .digit-back {
+      background: linear-gradient(180deg, #f39c12 0%, #b9770e 100%);
+      border-color: #ffe082;
+      box-shadow: 0 0 10px rgba(243, 156, 18, 0.45);
+    }
+
+    .control-deck {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .lcd-panel {
+      background: linear-gradient(180deg, #839776 0%, var(--lcd-bg) 100%);
+      border: 2px solid #59574e;
+      border-radius: 10px;
+      padding: 4px 7px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.8);
+      color: var(--lcd-text);
+      font-family: "Courier New", Courier, monospace;
+      transition: background 0.2s;
+    }
+
+    .lcd-panel.penalty-flash {
+      background: linear-gradient(180deg, #e09a8b 0%, #c97b6b 100%);
+    }
+
+    .lcd-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .lcd-title {
+      font-size: 9px;
+      font-weight: 800;
+      opacity: 0.85;
+    }
+
+    .lcd-timer {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+
+    .lcd-sub-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      font-weight: 800;
+      border-top: 1px solid rgba(27, 38, 22, 0.22);
+      padding-top: 2px;
+      margin-top: 1px;
+    }
+
+    .top-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .hw-mini-btn {
+      background: linear-gradient(180deg, #f4f0e6 0%, #cfc7b3 100%);
+      border: 1px solid #a9a18e;
+      border-radius: 8px;
+      padding: 5px 2px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #2f2d28;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      box-shadow: 0 2px 0 #9c9481, inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      transition: transform 0.08s, box-shadow 0.08s, opacity 0.2s;
+    }
+
+    .hw-mini-btn:not(:disabled):active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #9c9481;
+    }
+
+    .hw-mini-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hw-mini-btn.hint-btn {
+      background: linear-gradient(180deg, #fff6db 0%, #f0da95 100%);
+      border-color: #c2a753;
+      color: #4d3b03;
+      box-shadow: 0 2px 0 #a88f40;
+    }
+
+    .legend-bar {
+      flex-shrink: 0;
+      background: rgba(0, 0, 0, 0.055);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 8px;
+      padding: 3px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #4a473f;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .legend-dot.exact   { background: #2ecc71; box-shadow: 0 0 4px #2ecc71; }
+    .legend-dot.partial { background: #f1c40f; box-shadow: 0 0 4px #f1c40f; }
+    .legend-dot.miss    { background: #3a3b3e; }
+
+    .log-screen-frame {
+      flex: 1;
+      min-height: 0;
+      background: linear-gradient(180deg, #25262a 0%, #16171a 100%);
+      border-radius: 15px;
+      padding: 6px 8px;
+      border: 2px solid #b5ad9a;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.88), 0 2px 0 rgba(255, 255, 255, 0.82);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      overflow: hidden;
+    }
+
+    .history-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-right: 2px;
+    }
+
+    .history-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .history-list::-webkit-scrollbar-thumb {
+      background: #464952;
+      border-radius: 4px;
+    }
+
+    .empty-history-msg {
+      margin: auto;
+      text-align: center;
+      color: #7d818a;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.4;
+      padding: 8px;
+    }
+
+    .guess-row {
+      display: grid;
+      grid-template-columns: 22px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 7px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+    }
+
+    .guess-row.active-input-row {
+      background: rgba(241, 196, 15, 0.13);
+      border: 1.5px solid rgba(241, 196, 15, 0.65);
+      box-shadow: inset 0 0 10px rgba(241, 196, 15, 0.14);
+      padding: 5px 7px;
+    }
+
+    .row-idx {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: #8b909a;
+      text-align: center;
+    }
+
+    .guess-row.active-input-row .row-idx {
+      color: #f1c40f;
+    }
+
+    .digits-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .digit-box {
+      height: 28px;
+      border-radius: 7px;
+      background: #101114;
+      border: 1px solid #353840;
+      color: #f4f1ea;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 16px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .guess-row.active-input-row .digit-box {
+      height: 32px;
+      font-size: 18px;
+      border-color: #6b6e78;
+      color: #ffe066;
+    }
+
+    .guess-row.active-input-row .digit-box.cursor {
+      border-color: #f1c40f;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.8), 0 0 6px rgba(241, 196, 15, 0.45);
+    }
+
+    .feedback-grid {
+      width: 34px;
+      height: 30px;
+      background: #101113;
+      border-radius: 7px;
+      padding: 3px;
+      border: 1px solid #34363c;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 3px;
+      justify-self: center;
+    }
+
+    .fb-led {
+      border-radius: 50%;
+      background: #26282c;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+
+    .fb-led.exact {
+      background: radial-gradient(circle at 35% 35%, #7dffb3, #2ecc71 65%, #198747);
+      box-shadow: 0 0 6px #2ecc71;
+    }
+
+    .fb-led.partial {
+      background: radial-gradient(circle at 35% 35%, #fff08a, #f1c40f 65%, #b58900);
+      box-shadow: 0 0 6px #f1c40f;
+    }
+
+    .keypad-dock {
+      flex-shrink: 0;
+      background: linear-gradient(180deg, #dcd5c4 0%, #cbc3b0 100%);
+      border-radius: 16px;
+      padding: 7px 8px 8px 8px;
+      border: 1.5px solid #b5ad9a;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.7), 0 2px 0 rgba(255, 255, 255, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .keypad-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #4f4c43;
+      padding: 0 2px;
+    }
+
+    .note-mode-toggle {
+      background: linear-gradient(180deg, #f4f0e6, #d6cfbd);
+      border: 1px solid #a9a18e;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #2e2d29;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 1px 0 #9c9481;
+    }
+
+    .note-mode-toggle.active {
+      background: linear-gradient(180deg, #ffdad6, #f29d94);
+      border-color: #b85d54;
+      color: #59140d;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .num-key {
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid #a69e8b;
+      background: linear-gradient(180deg, #faf7ef 0%, #d4ccb8 100%);
+      color: #24231f;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 3px 0 #968e7b,
+        0 4px 6px rgba(0, 0, 0, 0.16),
+        inset 0 2px 2px rgba(255, 255, 255, 0.9);
+      transition: transform 0.06s, box-shadow 0.06s, opacity 0.15s, background 0.15s;
+    }
+
+    .num-key:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #968e7b;
+    }
+
+    .num-key.eliminated {
+      background: linear-gradient(180deg, #c7c0ae 0%, #b3ac9a 100%);
+      color: #7d776a;
+      opacity: 0.62;
+    }
+
+    .num-key.eliminated::after {
+      content: "✕";
+      position: absolute;
+      font-size: 24px;
+      font-family: sans-serif;
+      font-weight: 900;
+      color: rgba(192, 57, 43, 0.72);
+      pointer-events: none;
+    }
+
+    .num-key.in-current-guess {
+      border-color: #d4a017;
+      box-shadow: 0 3px 0 #968e7b, inset 0 0 0 2px rgba(241, 196, 15, 0.65);
+    }
+
+    .num-key.del-key {
+      background: linear-gradient(180deg, #fbe9e7 0%, #e6b8b3 100%);
+      border-color: #b8817b;
+      color: #5c1914;
+      font-family: sans-serif;
+      font-size: 14px;
+      box-shadow: 0 3px 0 #a36d67, inset 0 1px 1px rgba(255, 255, 255, 0.7);
+    }
+
+    .num-key.ok-key {
+      background: linear-gradient(180deg, #43a047 0%, #2e7d32 100%);
+      border-color: #1b5e20;
+      color: #ffffff;
+      font-family: sans-serif;
+      font-size: 13px;
+      box-shadow: 0 3px 0 #1b5e20, inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .num-key.ok-key:disabled {
+      background: linear-gradient(180deg, #b8b2a2 0%, #9e9888 100%);
+      border-color: #878172;
+      color: #ece8dd;
+      box-shadow: 0 3px 0 #7a7466;
+      cursor: not-allowed;
+      opacity: 0.75;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 16, 19, 0.76);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 365px;
+      background: linear-gradient(180deg, #faf7ef 0%, #e7e0ce 100%);
+      border-radius: 24px;
+      padding: 20px 18px;
+      border: 3px solid #c9c1ad;
+      box-shadow: 0 22px 44px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      transform: scale(0.9);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-icon {
+      font-size: 40px;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .modal-title {
+      font-size: 21px;
+      font-weight: 900;
+      color: #252420;
+      margin-bottom: 3px;
+    }
+
+    .modal-subtitle {
+      font-size: 12.5px;
+      color: #5f5c53;
+      margin-bottom: 11px;
+    }
+
+    .revealed-code-preview {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      background: #1d1e22;
+      padding: 10px 14px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .revealed-digit-pill {
+      width: 36px;
+      height: 40px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #43a047 0%, #246b28 100%);
+      border: 1.5px solid #80ff9e;
+      color: #ffffff;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .record-banner {
+      background: linear-gradient(90deg, #ffd54f, #ffb300);
+      color: #3e2723;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.06);
+      border-radius: 12px;
+      padding: 8px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .stat-box-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #66635a;
+      text-transform: uppercase;
+    }
+
+    .stat-box-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #1f1e1b;
+      font-family: "Courier New", Courier, monospace;
+      margin-top: 2px;
+    }
+
+    .name-input-group {
+      margin-bottom: 12px;
+      text-align: left;
+    }
+
+    .name-input-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #5a574e;
+      margin-bottom: 4px;
+    }
+
+    .name-input-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .name-input-row input {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 2px solid #bdb5a2;
+      background: #fffdf7;
+      font-size: 13px;
+      font-weight: 700;
+      color: #2b2a26;
+      outline: none;
+    }
+
+    .save-name-btn {
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: none;
+      background: #2e7d32;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .primary-action-btn {
+      background: linear-gradient(180deg, #43a047 0%, #2e7d32 100%);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #1b5e20;
+    }
+
+    .secondary-action-btn {
+      background: linear-gradient(180deg, #f3efe4 0%, #cfc7b4 100%);
+      color: #2e2d29;
+      border: 1px solid #a8a08d;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #9b9380;
+    }
+
+    .lb-filter-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .lb-tab {
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid #b8b09c;
+      background: rgba(0, 0, 0, 0.05);
+      font-size: 11px;
+      font-weight: 800;
+      color: #4d4a42;
+      cursor: pointer;
+    }
+
+    .lb-tab.active {
+      background: #2e2d29;
+      color: #fff;
+      border-color: #2e2d29;
+    }
+
+    .leaderboard-list {
+      list-style: none;
+      margin: 4px 0 14px 0;
+      max-height: 200px;
+      overflow-y: auto;
+      text-align: left;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.05);
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+
+    .leaderboard-item:first-child {
+      background: rgba(255, 193, 7, 0.25);
+      border: 1px solid rgba(255, 179, 0, 0.5);
+      font-weight: 800;
+    }
+
+    .lb-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .lb-rank {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #2e2d29;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lb-right {
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .lb-sub {
+      display: block;
+      font-size: 10px;
+      color: #656259;
+      font-family: sans-serif;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 250;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="console-wrapper" aria-label="Számzár Kódtörő Kézikonzol">
+    <div class="console-top-notch"></div>
+
+    <div class="console-body">
+      <span class="screw tl"></span>
+      <span class="screw tr"></span>
+      <span class="screw bl"></span>
+      <span class="screw br"></span>
+
+      <header class="console-header-bar">
+        <div class="brand-label">
+          <span id="power-led" class="power-led"></span>
+          <span>SZÁMZÁR 4</span>
+        </div>
+
+        <div class="header-controls">
+          <a href="../index.php" class="mini-pill-btn home-pill" title="Vissza a főoldalra">
+            <span>⬅ Főmenü</span>
+          </a>
+          <button id="mode-toggle-btn" class="mini-pill-btn" type="button" title="Játékmód váltása">
+            <span id="mode-text">Egyszerű (4 különböző)</span>
+          </button>
+          <button id="sound-btn" class="mini-pill-btn" type="button" aria-label="Hang kapcsoló">
+            <span id="sound-icon">🔊</span>
+          </button>
+          <button id="leaderboard-btn" class="mini-pill-btn" type="button" title="Toplista megnyitása">
+            <span>🏆</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="top-deck">
+        <div class="secret-vault" aria-label="Eltakart 4 jegyű titkos kód">
+          <div class="vault-header">
+            <span class="vault-title">Titkos kód</span>
+            <span id="vault-status" class="vault-status">ZÁRVA</span>
+          </div>
+          <div id="secret-slots" class="secret-slots"></div>
+        </div>
+
+        <div class="control-deck">
+          <div id="lcd-panel" class="lcd-panel">
+            <div class="lcd-row">
+              <span class="lcd-title">IDŐ</span>
+              <span id="timer-display" class="lcd-timer">00:00.0</span>
+            </div>
+            <div class="lcd-sub-row">
+              <span>PRÓBA: <strong id="attempt-display">0/8</strong></span>
+              <span id="best-preview" style="cursor:pointer;" title="Toplista">🏆 --</span>
+            </div>
+          </div>
+
+          <div class="top-btn-grid">
+            <button id="new-code-btn" class="hw-mini-btn" type="button" title="Új véletlenszerű számkód">
+              <span>▶ Új</span>
+            </button>
+            <button id="reset-btn" class="hw-mini-btn" type="button" title="Ugyanazon kód újrakezdése">
+              <span>↺ Reset</span>
+            </button>
+            <button id="hint-btn" class="hw-mini-btn hint-btn" type="button" title="1 számjegy felfedése (+15 mp büntetés)">
+              <span>💡 Tipp</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="legend-bar" aria-label="LED jelmagyarázat">
+        <span class="legend-item"><span class="legend-dot exact"></span> Jó szám + hely</span>
+        <span class="legend-item"><span class="legend-dot partial"></span> Jó szám, rossz hely</span>
+        <span class="legend-item"><span class="legend-dot miss"></span> Nincs benne</span>
+      </div>
+
+      <section class="log-screen-frame" aria-label="Tippelési napló">
+        <div id="history-list" class="history-list">
+          <div class="empty-history-msg">
+            Írj be egy 4 jegyű számot a lenti billentyűzeten!<br />
+            Tipp: A „Kizárás jelölő” móddal áthúzhatod a már biztosan nem szereplő számokat.
+          </div>
+        </div>
+
+        <div id="active-input-row" class="guess-row active-input-row">
+          <div id="active-row-num" class="row-idx">1.</div>
+          <div id="active-digits-strip" class="digits-strip">
+            <div class="digit-box cursor">_</div>
+            <div class="digit-box"></div>
+            <div class="digit-box"></div>
+            <div class="digit-box"></div>
+          </div>
+          <div class="feedback-grid" aria-hidden="true">
+            <span class="fb-led"></span>
+            <span class="fb-led"></span>
+            <span class="fb-led"></span>
+            <span class="fb-led"></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="keypad-dock" aria-label="Numerikus billentyűzet">
+        <div class="keypad-toolbar">
+          <span id="keypad-status-text">Írj be 4 számjegyet (0–9)</span>
+          <button id="note-mode-btn" class="note-mode-toggle" type="button" title="Kizárt számjegyek áthúzása / visszaállítása">
+            <span>✏️ Kizárás jelölő: KI</span>
+          </button>
+        </div>
+
+        <div id="keypad-grid" class="keypad-grid"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="res-title">
+    <div class="modal-card">
+      <div id="res-icon" class="modal-icon">🔓</div>
+      <h2 id="res-title" class="modal-title">Zár feltörve!</h2>
+      <p id="res-subtitle" class="modal-subtitle">Sikeresen megfejtetted a 4 jegyű kódot!</p>
+
+      <div id="revealed-code-preview" class="revealed-code-preview"></div>
+
+      <div id="new-record-badge" class="record-banner" style="display: none;">
+        ⭐ ÚJ LEGJOBB REKORD! ⭐
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-box-label">Időeredmény</div>
+          <div id="res-time" class="stat-box-val">00:00.0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Próbálkozások</div>
+          <div id="res-attempts" class="stat-box-val">1 / 8</div>
+        </div>
+      </div>
+
+      <div id="name-save-section" class="name-input-group">
+        <label for="player-name-input">Játékos neve a toplistához:</label>
+        <div class="name-input-row">
+          <input id="player-name-input" type="text" maxlength="16" placeholder="Pl. Gábor" />
+          <button id="save-score-btn" class="save-name-btn" type="button">Mentés</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="modal-reset-btn" class="secondary-action-btn" type="button">↺ Reset</button>
+        <button id="modal-new-btn" class="primary-action-btn" type="button">Új kód ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="leaderboard-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lb-title">
+    <div class="modal-card">
+      <div class="modal-icon">🏆</div>
+      <h2 id="lb-title" class="modal-title">Kódtörő Toplista</h2>
+      <p class="modal-subtitle">Kevesebb próbálkozás és gyorsabb idő előnyben</p>
+
+      <div class="lb-filter-tabs">
+        <button class="lb-tab active" data-mode="simple" type="button">Egyszerű (4 kül.)</button>
+        <button class="lb-tab" data-mode="hard" type="button">Haladó (ismétlés)</button>
+      </div>
+
+      <ul id="leaderboard-list" class="leaderboard-list"></ul>
+
+      <div class="modal-actions">
+        <button id="clear-lb-btn" class="secondary-action-btn" type="button">Törlés</button>
+        <button id="close-lb-btn" class="primary-action-btn" type="button">Bezárás</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const CODE_LENGTH = 4;
+      const STORAGE_KEY_LB = "szamzar_4_console_leaderboard_v1";
+      const STORAGE_KEY_NAME = "szamzar_4_console_player_name_v1";
+
+      const KEYPAD_LAYOUT = [
+        { type: "digit", val: 1, label: "1" },
+        { type: "digit", val: 2, label: "2" },
+        { type: "digit", val: 3, label: "3" },
+        { type: "digit", val: 4, label: "4" },
+        { type: "digit", val: 5, label: "5" },
+        { type: "del",   val: "DEL", label: "⌫" },
+        { type: "digit", val: 6, label: "6" },
+        { type: "digit", val: 7, label: "7" },
+        { type: "digit", val: 8, label: "8" },
+        { type: "digit", val: 9, label: "9" },
+        { type: "digit", val: 0, label: "0" },
+        { type: "ok",    val: "OK",  label: "OK" }
+      ];
+
+      let allowDuplicates = false;
+      let secretCode = [];
+      let revealedIndices = new Set();
+      let hintUsed = false;
+      let penaltyMs = 0;
+
+      let history = [];
+      let currentInput = [];
+      let eliminatedDigits = new Set();
+      let noteMode = false;
+
+      let gameOver = false;
+      let gameWon = false;
+
+      let timerRunning = false;
+      let startTime = 0;
+      let elapsedMs = 0;
+      let timerFrameId = null;
+
+      let soundEnabled = true;
+      let lastSavedRecordId = null;
+      let currentLbTab = "simple";
+
+      const powerLedEl = document.getElementById("power-led");
+      const modeToggleBtn = document.getElementById("mode-toggle-btn");
+      const modeTextEl = document.getElementById("mode-text");
+      const soundBtn = document.getElementById("sound-btn");
+      const soundIconEl = document.getElementById("sound-icon");
+      const leaderboardBtn = document.getElementById("leaderboard-btn");
+
+      const vaultStatusEl = document.getElementById("vault-status");
+      const secretSlotsEl = document.getElementById("secret-slots");
+      const lcdPanelEl = document.getElementById("lcd-panel");
+      const timerDisplayEl = document.getElementById("timer-display");
+      const attemptDisplayEl = document.getElementById("attempt-display");
+      const bestPreviewEl = document.getElementById("best-preview");
+
+      const newCodeBtn = document.getElementById("new-code-btn");
+      const resetBtn = document.getElementById("reset-btn");
+      const hintBtn = document.getElementById("hint-btn");
+
+      const historyListEl = document.getElementById("history-list");
+      const activeInputRowEl = document.getElementById("active-input-row");
+      const activeRowNumEl = document.getElementById("active-row-num");
+      const activeDigitsStripEl = document.getElementById("active-digits-strip");
+
+      const keypadStatusTextEl = document.getElementById("keypad-status-text");
+      const noteModeBtn = document.getElementById("note-mode-btn");
+      const keypadGridEl = document.getElementById("keypad-grid");
+
+      const resultModalEl = document.getElementById("result-modal");
+      const resIconEl = document.getElementById("res-icon");
+      const resTitleEl = document.getElementById("res-title");
+      const resSubtitleEl = document.getElementById("res-subtitle");
+      const revealedCodePreviewEl = document.getElementById("revealed-code-preview");
+      const newRecordBadgeEl = document.getElementById("new-record-badge");
+      const resTimeEl = document.getElementById("res-time");
+      const resAttemptsEl = document.getElementById("res-attempts");
+      const nameSaveSectionEl = document.getElementById("name-save-section");
+      const playerNameInput = document.getElementById("player-name-input");
+      const saveScoreBtn = document.getElementById("save-score-btn");
+      const modalResetBtn = document.getElementById("modal-reset-btn");
+      const modalNewBtn = document.getElementById("modal-new-btn");
+
+      const leaderboardModalEl = document.getElementById("leaderboard-modal");
+      const leaderboardListEl = document.getElementById("leaderboard-list");
+      const clearLbBtn = document.getElementById("clear-lb-btn");
+      const closeLbBtn = document.getElementById("close-lb-btn");
+      const lbTabs = document.querySelectorAll(".lb-tab");
+
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!soundEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, type = "triangle", duration = 0.055, vol = 0.16, delay = 0) {
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        } catch (e) {}
+      }
+
+      function playKeyBeep(digit) {
+        const freq = 420 + digit * 24;
+        playTone(freq, "triangle", 0.045, 0.15);
+      }
+
+      function playDeleteBeep() {
+        playTone(250, "sine", 0.05, 0.14);
+      }
+
+      function playEvalSound(exactCount) {
+        playTone(390, "sine", 0.07, 0.15, 0);
+        playTone(420 + exactCount * 95, "triangle", 0.11, 0.16, 0.07);
+      }
+
+      function playWinSound() {
+        const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+        notes.forEach((n, i) => playTone(n, "square", 0.17, 0.10, i * 0.085));
+      }
+
+      function playLoseSound() {
+        const notes = [330, 293.66, 261.63, 220];
+        notes.forEach((n, i) => playTone(n, "sawtooth", 0.18, 0.09, i * 0.11));
+      }
+
+      function getMaxAttempts() {
+        return allowDuplicates ? 10 : 8;
+      }
+
+      function getCurrentTotalMs() {
+        const activeRun = timerRunning ? performance.now() - startTime : elapsedMs;
+        return activeRun + penaltyMs;
+      }
+
+      function formatTime(ms) {
+        const totalTenths = Math.floor(ms / 100);
+        const tenths = totalTenths % 10;
+        const totalSeconds = Math.floor(totalTenths / 10);
+        const seconds = totalSeconds % 60;
+        const minutes = Math.floor(totalSeconds / 60);
+        return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
+      }
+
+      function updateTimerLoop() {
+        if (!timerRunning) return;
+        elapsedMs = performance.now() - startTime;
+        timerDisplayEl.textContent = formatTime(elapsedMs + penaltyMs);
+        timerFrameId = requestAnimationFrame(updateTimerLoop);
+      }
+
+      function startTimer() {
+        if (timerRunning || gameOver) return;
+        timerRunning = true;
+        startTime = performance.now() - elapsedMs;
+        powerLedEl.classList.add("active");
+        timerFrameId = requestAnimationFrame(updateTimerLoop);
+      }
+
+      function stopTimer() {
+        timerRunning = false;
+        if (timerFrameId) {
+          cancelAnimationFrame(timerFrameId);
+          timerFrameId = null;
+        }
+      }
+
+      function resetTimer() {
+        stopTimer();
+        elapsedMs = 0;
+        penaltyMs = 0;
+        timerDisplayEl.textContent = "00:00.0";
+        powerLedEl.classList.remove("active");
+      }
+
+      function generateSecretCode() {
+        const digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        if (!allowDuplicates) {
+          for (let i = digits.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [digits[i], digits[j]] = [digits[j], digits[i]];
+          }
+          return digits.slice(0, CODE_LENGTH);
+        } else {
+          const code = [];
+          for (let i = 0; i < CODE_LENGTH; i++) {
+            code.push(digits[Math.floor(Math.random() * digits.length)]);
+          }
+          return code;
+        }
+      }
+
+      function evaluateGuess(secret, guess) {
+        let exact = 0;
+        let partial = 0;
+        const secretUsed = [false, false, false, false];
+        const guessUsed = [false, false, false, false];
+
+        for (let i = 0; i < CODE_LENGTH; i++) {
+          if (guess[i] === secret[i]) {
+            exact++;
+            secretUsed[i] = true;
+            guessUsed[i] = true;
+          }
+        }
+
+        for (let i = 0; i < CODE_LENGTH; i++) {
+          if (guessUsed[i]) continue;
+          for (let j = 0; j < CODE_LENGTH; j++) {
+            if (!secretUsed[j] && guess[i] === secret[j]) {
+              partial++;
+              secretUsed[j] = true;
+              break;
+            }
+          }
+        }
+
+        return { exact, partial };
+      }
+
+      function renderSecretSlots() {
+        const allRevealed = gameOver || revealedIndices.size === CODE_LENGTH;
+        vaultStatusEl.textContent = allRevealed ? "NYITVA" : "ZÁRVA";
+        vaultStatusEl.style.color = allRevealed ? "#2ecc71" : "#f1c40f";
+
+        secretSlotsEl.innerHTML = "";
+        for (let i = 0; i < CODE_LENGTH; i++) {
+          const isRev = gameOver || revealedIndices.has(i);
+          const isHintOnly = !gameOver && revealedIndices.has(i);
+
+          const card = document.createElement("div");
+          card.className = "digit-card";
+          if (isRev) card.classList.add("revealed");
+          if (isHintOnly) card.classList.add("hint-revealed");
+
+          const inner = document.createElement("div");
+          inner.className = "digit-card-inner";
+
+          const front = document.createElement("div");
+          front.className = "digit-front";
+          front.textContent = "?";
+
+          const back = document.createElement("div");
+          back.className = "digit-back";
+          back.textContent = String(secretCode[i]);
+
+          inner.appendChild(front);
+          inner.appendChild(back);
+          card.appendChild(inner);
+          secretSlotsEl.appendChild(card);
+        }
+      }
+
+      function renderHistory() {
+        const maxAtt = getMaxAttempts();
+        attemptDisplayEl.textContent = `${history.length}/${maxAtt}`;
+
+        if (history.length === 0) {
+          historyListEl.innerHTML = `
+            <div class="empty-history-msg">
+              Írj be egy 4 jegyű számot a lenti billentyűzeten!<br />
+              Tipp: A „Kizárás jelölő” móddal áthúzhatod a már biztosan nem szereplő számokat.
+            </div>
+          `;
+        } else {
+          historyListEl.innerHTML = "";
+          history.forEach((item, idx) => {
+            const row = document.createElement("div");
+            row.className = "guess-row";
+
+            const numEl = document.createElement("div");
+            numEl.className = "row-idx";
+            numEl.textContent = `${idx + 1}.`;
+            row.appendChild(numEl);
+
+            const strip = document.createElement("div");
+            strip.className = "digits-strip";
+            item.guess.forEach((d) => {
+              const box = document.createElement("div");
+              box.className = "digit-box";
+              box.textContent = String(d);
+              strip.appendChild(box);
+            });
+            row.appendChild(strip);
+
+            const fbGrid = document.createElement("div");
+            fbGrid.className = "feedback-grid";
+            for (let ledIdx = 0; ledIdx < CODE_LENGTH; ledIdx++) {
+              const led = document.createElement("span");
+              led.className = "fb-led";
+              if (ledIdx < item.exact) {
+                led.classList.add("exact");
+              } else if (ledIdx < item.exact + item.partial) {
+                led.classList.add("partial");
+              }
+              fbGrid.appendChild(led);
+            }
+            row.appendChild(fbGrid);
+
+            historyListEl.appendChild(row);
+          });
+
+          historyListEl.scrollTop = historyListEl.scrollHeight;
+        }
+
+        if (gameOver) {
+          activeInputRowEl.style.display = "none";
+        } else {
+          activeInputRowEl.style.display = "grid";
+          activeRowNumEl.textContent = `${history.length + 1}.`;
+          activeDigitsStripEl.innerHTML = "";
+          for (let i = 0; i < CODE_LENGTH; i++) {
+            const box = document.createElement("div");
+            box.className = "digit-box";
+            if (i < currentInput.length) {
+              box.textContent = String(currentInput[i]);
+            } else if (i === currentInput.length) {
+              box.classList.add("cursor");
+              box.textContent = "_";
+            }
+            activeDigitsStripEl.appendChild(box);
+          }
+        }
+      }
+
+      function renderKeypad() {
+        keypadGridEl.innerHTML = "";
+
+        KEYPAD_LAYOUT.forEach((keyObj) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "num-key";
+
+          if (keyObj.type === "digit") {
+            btn.textContent = keyObj.label;
+            btn.setAttribute("aria-label", `${keyObj.val} számjegy`);
+
+            if (eliminatedDigits.has(keyObj.val)) {
+              btn.classList.add("eliminated");
+            }
+            if (!allowDuplicates && currentInput.includes(keyObj.val)) {
+              btn.classList.add("in-current-guess");
+            }
+
+            btn.addEventListener("pointerdown", (e) => {
+              e.preventDefault();
+              handleDigitPress(keyObj.val);
+            });
+          } else if (keyObj.type === "del") {
+            btn.classList.add("del-key");
+            btn.textContent = keyObj.label;
+            btn.setAttribute("aria-label", "Utolsó számjegy törlése");
+            btn.addEventListener("pointerdown", (e) => {
+              e.preventDefault();
+              handleBackspace();
+            });
+          } else if (keyObj.type === "ok") {
+            btn.classList.add("ok-key");
+            btn.textContent = keyObj.label;
+            btn.setAttribute("aria-label", "Tipp beküldése");
+            btn.disabled = gameOver || currentInput.length < CODE_LENGTH;
+            btn.addEventListener("pointerdown", (e) => {
+              e.preventDefault();
+              if (!btn.disabled) submitCurrentGuess();
+            });
+          }
+
+          keypadGridEl.appendChild(btn);
+        });
+      }
+
+      function updateAllUI() {
+        renderSecretSlots();
+        renderHistory();
+        renderKeypad();
+        hintBtn.disabled = gameOver || hintUsed;
+      }
+
+      function handleDigitPress(digit) {
+        if (gameOver) return;
+
+        if (noteMode) {
+          if (eliminatedDigits.has(digit)) {
+            eliminatedDigits.delete(digit);
+            playKeyBeep(digit);
+          } else {
+            eliminatedDigits.add(digit);
+            playDeleteBeep();
+          }
+          renderKeypad();
+          return;
+        }
+
+        if (!allowDuplicates && currentInput.includes(digit)) {
+          playDeleteBeep();
+          keypadStatusTextEl.textContent = `Egyszerű módban a ${digit} már szerepel a sorban!`;
+          return;
+        }
+
+        if (currentInput.length >= CODE_LENGTH) return;
+
+        if (!timerRunning && history.length === 0 && currentInput.length === 0) {
+          startTimer();
+        }
+
+        currentInput.push(digit);
+        playKeyBeep(digit);
+
+        if (currentInput.length === CODE_LENGTH) {
+          keypadStatusTextEl.textContent = "Nyomd meg az OK gombot a beküldéshez!";
+        } else {
+          keypadStatusTextEl.textContent = `Még ${CODE_LENGTH - currentInput.length} számjegy hiányzik`;
+        }
+
+        renderHistory();
+        renderKeypad();
+      }
+
+      function handleBackspace() {
+        if (gameOver || currentInput.length === 0) return;
+        currentInput.pop();
+        playDeleteBeep();
+        keypadStatusTextEl.textContent = `Írj be 4 számjegyet (0–9)`;
+        renderHistory();
+        renderKeypad();
+      }
+
+      function submitCurrentGuess() {
+        if (gameOver || currentInput.length !== CODE_LENGTH) return;
+
+        const guessCopy = currentInput.slice();
+        const evalRes = evaluateGuess(secretCode, guessCopy);
+
+        history.push({
+          guess: guessCopy,
+          exact: evalRes.exact,
+          partial: evalRes.partial
+        });
+
+        if (evalRes.exact === 0 && evalRes.partial === 0) {
+          guessCopy.forEach((d) => eliminatedDigits.add(d));
+          keypadStatusTextEl.textContent = "0 találat — ezeket a számokat automatikusan kizártuk!";
+        } else {
+          keypadStatusTextEl.textContent = `${evalRes.exact} jó helyen, ${evalRes.partial} rossz helyen`;
+        }
+
+        currentInput = [];
+        playEvalSound(evalRes.exact);
+
+        if (evalRes.exact === CODE_LENGTH) {
+          finishGame(true);
+          return;
+        }
+
+        if (history.length >= getMaxAttempts()) {
+          finishGame(false);
+          return;
+        }
+
+        updateAllUI();
+      }
+
+      function triggerHint() {
+        if (gameOver || hintUsed) return;
+
+        const unrevealed = [];
+        for (let i = 0; i < CODE_LENGTH; i++) {
+          if (!revealedIndices.has(i)) unrevealed.push(i);
+        }
+        if (unrevealed.length === 0) return;
+
+        if (!timerRunning && history.length === 0 && currentInput.length === 0) {
+          startTimer();
+        }
+
+        const chosenPos = unrevealed[Math.floor(Math.random() * unrevealed.length)];
+        revealedIndices.add(chosenPos);
+        hintUsed = true;
+        penaltyMs += 15000;
+
+        lcdPanelEl.classList.add("penalty-flash");
+        setTimeout(() => lcdPanelEl.classList.remove("penalty-flash"), 400);
+        timerDisplayEl.textContent = formatTime(getCurrentTotalMs());
+
+        playTone(660, "sine", 0.08, 0.15, 0);
+        playTone(880, "sine", 0.12, 0.15, 0.07);
+
+        keypadStatusTextEl.textContent = `Tipp: A(z) ${chosenPos + 1}. számjegy ${secretCode[chosenPos]} (+15.0s büntetés)`;
+        updateAllUI();
+      }
+
+      function finishGame(won) {
+        const finalTimeMs = Math.max(100, Math.round(getCurrentTotalMs()));
+        stopTimer();
+        timerDisplayEl.textContent = formatTime(finalTimeMs);
+
+        gameOver = true;
+        gameWon = won;
+        updateAllUI();
+
+        revealedCodePreviewEl.innerHTML = "";
+        secretCode.forEach((digit) => {
+          const pill = document.createElement("div");
+          pill.className = "revealed-digit-pill";
+          pill.textContent = String(digit);
+          revealedCodePreviewEl.appendChild(pill);
+        });
+
+        const maxAtt = getMaxAttempts();
+        resTimeEl.textContent = formatTime(finalTimeMs);
+        resAttemptsEl.textContent = won ? `${history.length} / ${maxAtt}` : `— / ${maxAtt}`;
+
+        if (won) {
+          playWinSound();
+          launchConfetti();
+          resIconEl.textContent = "🔓";
+          resTitleEl.textContent = "Zár feltörve!";
+          resSubtitleEl.textContent = `Gratulálunk! ${history.length} lépésből megfejtetted a kódot!`;
+          nameSaveSectionEl.style.display = "block";
+
+          const modeKey = allowDuplicates ? "hard" : "simple";
+          const lb = getSortedLeaderboard(modeKey);
+          const isNewRecord =
+            lb.length === 0 ||
+            history.length < lb[0].attempts ||
+            (history.length === lb[0].attempts && finalTimeMs < lb[0].timeMs);
+
+          newRecordBadgeEl.style.display = isNewRecord ? "inline-block" : "none";
+
+          const savedName = localStorage.getItem(STORAGE_KEY_NAME) || "Játékos";
+          playerNameInput.value = savedName === "Játékos" ? "" : savedName;
+          lastSavedRecordId = Date.now();
+
+          const allLb = loadLeaderboard();
+          allLb.push({
+            id: lastSavedRecordId,
+            name: savedName,
+            mode: modeKey,
+            attempts: history.length,
+            timeMs: finalTimeMs,
+            usedHint: hintUsed
+          });
+          saveLeaderboard(allLb);
+          updateBestTimePreview();
+        } else {
+          playLoseSound();
+          resIconEl.textContent = "🔒";
+          resTitleEl.textContent = "Elfogyott a próba!";
+          resSubtitleEl.textContent = "Ez volt az eltakart 4 jegyű titkos számkód:";
+          newRecordBadgeEl.style.display = "none";
+          nameSaveSectionEl.style.display = "none";
+        }
+
+        setTimeout(() => {
+          resultModalEl.classList.add("open");
+        }, 550);
+      }
+
+      function loadLeaderboard() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_LB);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveLeaderboard(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY_LB, JSON.stringify(list));
+        } catch (e) {}
+      }
+
+      function getSortedLeaderboard(modeKey) {
+        return loadLeaderboard()
+          .filter((item) => item.mode === modeKey)
+          .sort((a, b) => a.attempts - b.attempts || a.timeMs - b.timeMs);
+      }
+
+      function updateBestTimePreview() {
+        const modeKey = allowDuplicates ? "hard" : "simple";
+        const list = getSortedLeaderboard(modeKey);
+        if (list.length === 0) {
+          bestPreviewEl.textContent = "🏆 --";
+        } else {
+          bestPreviewEl.textContent = `🏆 ${list[0].attempts} pr. (${formatTime(list[0].timeMs)})`;
+        }
+      }
+
+      function renderLeaderboardModal() {
+        const list = getSortedLeaderboard(currentLbTab);
+        leaderboardListEl.innerHTML = "";
+
+        if (list.length === 0) {
+          const li = document.createElement("li");
+          li.className = "leaderboard-item";
+          li.style.justifyContent = "center";
+          li.textContent = "Még nincs mentett rekord ebben a módban.";
+          leaderboardListEl.appendChild(li);
+          return;
+        }
+
+        list.slice(0, 10).forEach((entry, idx) => {
+          const li = document.createElement("li");
+          li.className = "leaderboard-item";
+          const hintTag = entry.usedHint ? " (+tipp)" : "";
+          li.innerHTML = `
+            <div class="lb-left">
+              <span class="lb-rank">${idx + 1}</span>
+              <div>
+                <div>${escapeHtml(entry.name)}</div>
+                <span class="lb-sub">${entry.attempts} próbálkozás${hintTag}</span>
+              </div>
+            </div>
+            <div class="lb-right">
+              <span>${formatTime(entry.timeMs)}</span>
+            </div>
+          `;
+          leaderboardListEl.appendChild(li);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function launchConfetti() {
+        const canvas = document.getElementById("confetti-canvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ["#2ecc71", "#f1c40f", "#38d6ff", "#ff7676", "#ffb300"];
+        const pieces = Array.from({ length: 65 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 120,
+          w: 7 + Math.random() * 6,
+          h: 7 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.2
+        }));
+
+        let frames = 0;
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          frames++;
+          if (frames < 115) {
+            requestAnimationFrame(tick);
+          } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+        tick();
+      }
+
+      function startNewCodeGame() {
+        resultModalEl.classList.remove("open");
+        leaderboardModalEl.classList.remove("open");
+
+        secretCode = generateSecretCode();
+        resetCurrentCodeGame(true);
+      }
+
+      function resetCurrentCodeGame(isFreshCode = false) {
+        resultModalEl.classList.remove("open");
+        leaderboardModalEl.classList.remove("open");
+
+        if (!secretCode || secretCode.length !== CODE_LENGTH) {
+          secretCode = generateSecretCode();
+        }
+
+        revealedIndices = new Set();
+        hintUsed = false;
+        history = [];
+        currentInput = [];
+        eliminatedDigits = new Set();
+        gameOver = false;
+        gameWon = false;
+
+        resetTimer();
+        updateBestTimePreview();
+        keypadStatusTextEl.textContent = isFreshCode
+          ? "Új titkos kód! Írj be 4 számjegyet (0–9)"
+          : "Ugyanaz a kód visszaállítva 0-ról!";
+        updateAllUI();
+      }
+
+      modeToggleBtn.addEventListener("click", () => {
+        playTone(520, "sine", 0.045, 0.13);
+        allowDuplicates = !allowDuplicates;
+        modeTextEl.textContent = allowDuplicates
+          ? "Haladó (ismétlés)"
+          : "Egyszerű (4 különböző)";
+        modeToggleBtn.classList.toggle("hard-mode", allowDuplicates);
+        currentLbTab = allowDuplicates ? "hard" : "simple";
+        startNewCodeGame();
+      });
+
+      soundBtn.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        soundIconEl.textContent = soundEnabled ? "🔊" : "🔇";
+        if (soundEnabled) playTone(520, "sine", 0.045, 0.13);
+      });
+
+      newCodeBtn.addEventListener("click", () => {
+        playTone(520, "sine", 0.045, 0.13);
+        startNewCodeGame();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        playTone(380, "sine", 0.05, 0.13);
+        resetCurrentCodeGame(false);
+      });
+
+      hintBtn.addEventListener("click", () => {
+        triggerHint();
+      });
+
+      noteModeBtn.addEventListener("click", () => {
+        playTone(480, "sine", 0.04, 0.12);
+        noteMode = !noteMode;
+        noteModeBtn.classList.toggle("active", noteMode);
+        noteModeBtn.innerHTML = noteMode
+          ? "<span>✏️ Kizárás jelölő: BE</span>"
+          : "<span>✏️ Kizárás jelölő: KI</span>";
+        keypadStatusTextEl.textContent = noteMode
+          ? "Bökj a kizárni kívánt számjegyekre!"
+          : "Írj be 4 számjegyet (0–9)";
+      });
+
+      leaderboardBtn.addEventListener("click", () => {
+        playTone(520, "sine", 0.045, 0.13);
+        currentLbTab = allowDuplicates ? "hard" : "simple";
+        lbTabs.forEach((t) =>
+          t.classList.toggle("active", t.dataset.mode === currentLbTab)
+        );
+        renderLeaderboardModal();
+        leaderboardModalEl.classList.add("open");
+      });
+
+      bestPreviewEl.addEventListener("click", () => {
+        playTone(520, "sine", 0.045, 0.13);
+        currentLbTab = allowDuplicates ? "hard" : "simple";
+        lbTabs.forEach((t) =>
+          t.classList.toggle("active", t.dataset.mode === currentLbTab)
+        );
+        renderLeaderboardModal();
+        leaderboardModalEl.classList.add("open");
+      });
+
+      modalNewBtn.addEventListener("click", () => {
+        playTone(520, "sine", 0.045, 0.13);
+        startNewCodeGame();
+      });
+
+      modalResetBtn.addEventListener("click", () => {
+        playTone(380, "sine", 0.05, 0.13);
+        resetCurrentCodeGame(false);
+      });
+
+      closeLbBtn.addEventListener("click", () => {
+        playTone(520, "sine", 0.045, 0.13);
+        leaderboardModalEl.classList.remove("open");
+      });
+
+      clearLbBtn.addEventListener("click", () => {
+        playTone(380, "sine", 0.05, 0.13);
+        saveLeaderboard([]);
+        updateBestTimePreview();
+        renderLeaderboardModal();
+      });
+
+      lbTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          playTone(520, "sine", 0.045, 0.13);
+          lbTabs.forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          currentLbTab = tab.dataset.mode;
+          renderLeaderboardModal();
+        });
+      });
+
+      saveScoreBtn.addEventListener("click", () => {
+        playTone(620, "sine", 0.05, 0.14);
+        const rawName = playerNameInput.value.trim() || "Játékos";
+        localStorage.setItem(STORAGE_KEY_NAME, rawName);
+
+        const lb = loadLeaderboard();
+        const target = lb.find((item) => item.id === lastSavedRecordId);
+        if (target) {
+          target.name = rawName;
+          saveLeaderboard(lb);
+          updateBestTimePreview();
+        }
+        saveScoreBtn.textContent = "Mentve ✓";
+        setTimeout(() => {
+          saveScoreBtn.textContent = "Mentés";
+        }, 1200);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (
+          resultModalEl.classList.contains("open") ||
+          leaderboardModalEl.classList.contains("open")
+        ) {
+          return;
+        }
+        if (e.key >= "0" && e.key <= "9") {
+          e.preventDefault();
+          handleDigitPress(Number(e.key));
+        } else if (e.key === "Backspace") {
+          e.preventDefault();
+          handleBackspace();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          submitCurrentGuess();
+        }
+      });
+
+      window.addEventListener("DOMContentLoaded", () => {
+        startNewCodeGame();
+      });
+    })();
+  </script>
+
+</body>
+</html>

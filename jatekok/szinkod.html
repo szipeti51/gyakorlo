@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Színkód Feltörő (Mastermind)</title>
+  <style>
+    :root {
+      --bg: #121418;
+      --panel: #1d2129;
+      --panel-2: #262b36;
+      --border: #343c4d;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --green: #22c55e;
+      --yellow: #eab308;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1f2430, var(--bg));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .hud-box {
+      background: #14171d;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-family: "Courier New", monospace;
+    }
+
+    .hud-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .hud-val {
+      font-size: 1.05rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #181a1f;
+      border: none;
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #062812;
+      border: none;
+    }
+
+    .hint-text {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.35;
+    }
+
+    .guesses-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+      max-height: 330px;
+      overflow-y: auto;
+    }
+
+    .guess-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 56px;
+      align-items: center;
+      gap: 8px;
+      background: #151820;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 6px 8px;
+    }
+
+    .row-num {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .pegs {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .peg {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      background: #232834;
+    }
+
+    .peg.active-slot {
+      border-style: dashed;
+      border-color: var(--accent);
+    }
+
+    .peg.selected-slot {
+      box-shadow: 0 0 0 3px #ffffff;
+    }
+
+    .feedback-leds {
+      display: grid;
+      grid-template-columns: repeat(2, 11px);
+      gap: 4px;
+      justify-content: center;
+    }
+
+    .led {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #2a303d;
+    }
+
+    .led.exact {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .led.misplaced {
+      background: var(--yellow);
+      box-shadow: 0 0 6px var(--yellow);
+    }
+
+    .c-red    { background: radial-gradient(circle at 30% 30%, #ff7b6b, #dc2626); }
+    .c-green  { background: radial-gradient(circle at 30% 30%, #6ee79a, #16a34a); }
+    .c-blue   { background: radial-gradient(circle at 30% 30%, #7dd3fc, #2563eb); }
+    .c-yellow { background: radial-gradient(circle at 30% 30%, #fef08a, #eab308); }
+    .c-purple { background: radial-gradient(circle at 30% 30%, #d8b4fe, #9333ea); }
+    .c-orange { background: radial-gradient(circle at 30% 30%, #fdba74, #ea580c); }
+
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+      background: #151820;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .pal-btn {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      cursor: pointer;
+    }
+
+    .pal-btn.used {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
+    .pal-btn:active {
+      transform: scale(0.92);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.4fr;
+      gap: 8px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 200;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--panel);
+      border: 2px solid var(--accent);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .modal-card h2 {
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-size: 1.25rem;
+    }
+
+    .modal-stats {
+      margin: 12px 0 16px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="title">🎯 Színkód Feltörő</div>
+      <button class="btn" type="button" onclick="newGame()">↻ Új kör</button>
+    </div>
+
+    <div class="hud">
+      <div class="hud-box">
+        <div class="hud-label">Próba</div>
+        <div class="hud-val" id="hud-attempt">1 / 8</div>
+      </div>
+      <div class="hud-box">
+        <div class="hud-label">Idő</div>
+        <div class="hud-val" id="hud-timer">00:00.0</div>
+      </div>
+      <button class="btn btn-green" type="button" id="check-btn" onclick="submitGuess()">Ellenőriz</button>
+    </div>
+
+    <p class="hint-text">
+      A titkos kód <strong>4 különböző színből</strong> áll (nincs színismétlődés). Zöld LED = jó helyen, sárga LED = jó szín, más helyen.
+    </p>
+
+    <div class="guesses-list" id="guesses-list"></div>
+
+    <div class="palette" id="palette"></div>
+
+    <div class="controls">
+      <button class="btn" type="button" onclick="clearCurrentRow()">Töröl</button>
+      <button class="btn" type="button" onclick="backspaceSlot()">← Vissza</button>
+      <button class="btn btn-accent" type="button" onclick="submitGuess()">Tipp beküldése</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="result-modal">
+    <div class="modal-card">
+      <h2 id="res-title">Sikeres feltörés!</h2>
+      <div class="modal-stats">
+        <div>Próbálkozások: <strong id="res-attempts">1</strong></div>
+        <div>Idő: <strong id="res-time">00:00.0</strong></div>
+      </div>
+      <button class="btn btn-accent" style="width:100%;" type="button" onclick="newGame()">Következő menet ▶</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var COLORS = ["red", "green", "blue", "yellow", "purple", "orange"];
+      var CODE_LEN = 4;
+      var MAX_ATTEMPTS = 8;
+
+      var secretCode = [];
+      var historyRows = [];
+      var currentGuess = [null, null, null, null];
+      var selectedSlot = 0;
+      var gameOver = false;
+      var startTime = 0;
+      var timerInterval = null;
+
+      function shuffleArray(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      // 4 kulonbozo szin ismetles nelkul
+      function generateUniqueCode() {
+        return shuffleArray(COLORS).slice(0, CODE_LEN);
+      }
+
+      function formatElapsed(ms) {
+        var tenths = Math.floor(ms / 100) % 10;
+        var totalSec = Math.floor(ms / 1000);
+        var sec = totalSec % 60;
+        var min = Math.floor(totalSec / 60);
+        return String(min).padStart(2, "0") + ":" + String(sec).padStart(2, "0") + "." + tenths;
+      }
+
+      function startTimer() {
+        clearInterval(timerInterval);
+        startTime = Date.now();
+        document.getElementById("hud-timer").textContent = "00:00.0";
+        timerInterval = setInterval(function () {
+          if (!gameOver) {
+            document.getElementById("hud-timer").textContent = formatElapsed(Date.now() - startTime);
+          }
+        }, 100);
+      }
+
+      function evaluateGuess(guess) {
+        var exact = 0;
+        var misplaced = 0;
+
+        for (var i = 0; i < CODE_LEN; i++) {
+          if (guess[i] === secretCode[i]) {
+            exact++;
+          } else if (secretCode.indexOf(guess[i]) !== -1) {
+            misplaced++;
+          }
+        }
+        return { exact: exact, misplaced: misplaced };
+      }
+
+      function isColorUsedInCurrentGuess(col) {
+        for (var i = 0; i < CODE_LEN; i++) {
+          if (i !== selectedSlot && currentGuess[i] === col) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function renderPalette() {
+        var palEl = document.getElementById("palette");
+        palEl.innerHTML = "";
+        COLORS.forEach(function (col) {
+          var alreadyUsed = isColorUsedInCurrentGuess(col);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pal-btn c-" + col + (alreadyUsed ? " used" : "");
+          btn.disabled = alreadyUsed;
+          btn.title = col;
+          btn.addEventListener("click", function () {
+            if (gameOver || isColorUsedInCurrentGuess(col)) return;
+            currentGuess[selectedSlot] = col;
+            var nextEmpty = -1;
+            for (var offset = 1; offset <= CODE_LEN; offset++) {
+              var idx = (selectedSlot + offset) % CODE_LEN;
+              if (currentGuess[idx] === null) {
+                nextEmpty = idx;
+                break;
+              }
+            }
+            selectedSlot = nextEmpty !== -1 ? nextEmpty : Math.min(CODE_LEN - 1, selectedSlot + 1);
+            renderPalette();
+            renderBoard();
+          });
+          palEl.appendChild(btn);
+        });
+      }
+
+      function renderBoard() {
+        var listEl = document.getElementById("guesses-list");
+        listEl.innerHTML = "";
+
+        historyRows.forEach(function (item, idx) {
+          var row = document.createElement("div");
+          row.className = "guess-row";
+
+          var num = document.createElement("div");
+          num.className = "row-num";
+          num.textContent = (idx + 1) + ".";
+          row.appendChild(num);
+
+          var pegs = document.createElement("div");
+          pegs.className = "pegs";
+          item.guess.forEach(function (c) {
+            var p = document.createElement("div");
+            p.className = "peg c-" + c;
+            pegs.appendChild(p);
+          });
+          row.appendChild(pegs);
+
+          var leds = document.createElement("div");
+          leds.className = "feedback-leds";
+          for (var l = 0; l < CODE_LEN; l++) {
+            var led = document.createElement("div");
+            led.className = "led";
+            if (l < item.fb.exact) led.classList.add("exact");
+            else if (l < item.fb.exact + item.fb.misplaced) led.classList.add("misplaced");
+            leds.appendChild(led);
+          }
+          row.appendChild(leds);
+
+          listEl.appendChild(row);
+        });
+
+        if (!gameOver && historyRows.length < MAX_ATTEMPTS) {
+          var activeRow = document.createElement("div");
+          activeRow.className = "guess-row";
+
+          var numAct = document.createElement("div");
+          numAct.className = "row-num";
+          numAct.textContent = (historyRows.length + 1) + ".";
+          activeRow.appendChild(numAct);
+
+          var pegsAct = document.createElement("div");
+          pegsAct.className = "pegs";
+          for (var i = 0; i < CODE_LEN; i++) {
+            (function (slotIdx) {
+              var slot = document.createElement("div");
+              slot.className = "peg active-slot" + (currentGuess[slotIdx] ? " c-" + currentGuess[slotIdx] : "") + (selectedSlot === slotIdx ? " selected-slot" : "");
+              slot.addEventListener("click", function () {
+                selectedSlot = slotIdx;
+                renderPalette();
+                renderBoard();
+              });
+              pegsAct.appendChild(slot);
+            })(i);
+          }
+          activeRow.appendChild(pegsAct);
+
+          var emptyLeds = document.createElement("div");
+          emptyLeds.className = "feedback-leds";
+          for (var k = 0; k < CODE_LEN; k++) {
+            var eLed = document.createElement("div");
+            eLed.className = "led";
+            emptyLeds.appendChild(eLed);
+          }
+          activeRow.appendChild(emptyLeds);
+
+          listEl.appendChild(activeRow);
+        }
+
+        var attShown = Math.min(MAX_ATTEMPTS, historyRows.length + (gameOver ? 0 : 1));
+        document.getElementById("hud-attempt").textContent = attShown + " / " + MAX_ATTEMPTS;
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+
+      function finishGame(won) {
+        gameOver = true;
+        clearInterval(timerInterval);
+        var elapsedText = formatElapsed(Date.now() - startTime);
+        var attemptsUsed = historyRows.length;
+
+        document.getElementById("hud-timer").textContent = elapsedText;
+        document.getElementById("res-title").textContent = won ? "Sikeres feltörés!" : "Elfogyott a 8 próba!";
+        document.getElementById("res-attempts").textContent = won ? String(attemptsUsed) : "—";
+        document.getElementById("res-time").textContent = elapsedText;
+        document.getElementById("result-modal").classList.add("open");
+      }
+
+      window.submitGuess = function () {
+        if (gameOver) return;
+        for (var i = 0; i < CODE_LEN; i++) {
+          if (!currentGuess[i]) {
+            alert("Mind a 4 helyre válassz színt!");
+            return;
+          }
+        }
+
+        var fb = evaluateGuess(currentGuess);
+        historyRows.push({ guess: currentGuess.slice(), fb: fb });
+        currentGuess = [null, null, null, null];
+        selectedSlot = 0;
+
+        if (fb.exact === CODE_LEN) {
+          renderPalette();
+          renderBoard();
+          finishGame(true);
+          return;
+        }
+
+        if (historyRows.length >= MAX_ATTEMPTS) {
+          renderPalette();
+          renderBoard();
+          finishGame(false);
+          return;
+        }
+
+        renderPalette();
+        renderBoard();
+      };
+
+      window.clearCurrentRow = function () {
+        if (gameOver) return;
+        currentGuess = [null, null, null, null];
+        selectedSlot = 0;
+        renderPalette();
+        renderBoard();
+      };
+
+      window.backspaceSlot = function () {
+        if (gameOver) return;
+        currentGuess[selectedSlot] = null;
+        if (selectedSlot > 0) selectedSlot--;
+        renderPalette();
+        renderBoard();
+      };
+
+      window.newGame = function () {
+        document.getElementById("result-modal").classList.remove("open");
+        secretCode = generateUniqueCode();
+        historyRows = [];
+        currentGuess = [null, null, null, null];
+        selectedSlot = 0;
+        gameOver = false;
+        renderPalette();
+        renderBoard();
+        startTimer();
+      };
+
+      window.addEventListener("DOMContentLoaded", function () {
+        newGame();
+      });
+    })();
+  </script>
+  
+</body>
+</html>

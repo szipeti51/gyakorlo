@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Retro Színkirakó PRO (4×4)</title>
+  <style>
+    :root {
+      --bg-wood-1: #9e6b3b;
+      --bg-wood-2: #7a4f28;
+      --console-body: #ebe6d8;
+      --console-light: #f8f5ec;
+      --console-shadow: #c5beab;
+      --console-dark-edge: #9d9684;
+      --screen-bg: #1e2026;
+      --slot-bg: #121418;
+      --rail-bg: #2c2f38;
+      --text-main: #2e2d29;
+      --text-muted: #656259;
+      --lcd-bg: #8fa382;
+      --lcd-text: #1b2616;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0.03) 0px,
+          rgba(0, 0, 0, 0.03) 2px,
+          transparent 2px,
+          transparent 14px
+        ),
+        radial-gradient(circle at 50% 25%, var(--bg-wood-1), var(--bg-wood-2));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .console-wrapper {
+      width: 100%;
+      max-width: 440px;
+      position: relative;
+      filter: drop-shadow(0 22px 28px rgba(0, 0, 0, 0.45));
+    }
+
+    .console-top-notch {
+      width: 48%;
+      height: 18px;
+      background: linear-gradient(180deg, var(--console-light) 0%, var(--console-body) 100%);
+      border-radius: 18px 18px 0 0;
+      margin-left: 14px;
+      box-shadow: inset 0 3px 4px rgba(255, 255, 255, 0.85);
+      position: relative;
+      z-index: 1;
+    }
+
+    .console-body {
+      background: linear-gradient(165deg, var(--console-light) 0%, var(--console-body) 65%, #ded8c7 100%);
+      border-radius: 24px 30px 34px 34px;
+      padding: 16px 18px 22px 18px;
+      box-shadow:
+        inset 0 4px 6px rgba(255, 255, 255, 0.9),
+        inset 0 -8px 14px var(--console-shadow),
+        0 6px 0 var(--console-dark-edge);
+      border: 2px solid #d4cebe;
+      position: relative;
+      z-index: 2;
+      margin-top: -4px;
+    }
+
+    .console-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .brand-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .power-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .home-pill-btn {
+      background: linear-gradient(180deg, #fff1cf, #f59e0b);
+      border: 1px solid #b45309;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #181a1f;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 0 #92400e, inset 0 1px 1px rgba(255, 255, 255, 0.7);
+      white-space: nowrap;
+    }
+
+    .sound-toggle-btn {
+      background: linear-gradient(180deg, #f3efe4, #d6cfbd);
+      border: 1px solid #b5ae9c;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 2px 0 #a9a290, inset 0 1px 1px #fff;
+      white-space: nowrap;
+    }
+
+    .hud-row {
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr auto auto;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 12px;
+    }
+
+    .lcd-panel {
+      background: linear-gradient(180deg, #839776 0%, var(--lcd-bg) 100%);
+      border: 3px solid #6b685e;
+      border-radius: 12px;
+      padding: 6px 9px;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.35),
+        0 1px 0 rgba(255, 255, 255, 0.8);
+      color: var(--lcd-text);
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .lcd-label {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      opacity: 0.85;
+    }
+
+    .lcd-val {
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .hw-btn {
+      background: linear-gradient(180deg, #f4f0e6 0%, #cfc7b3 100%);
+      border: 1px solid #a9a18e;
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #2f2d28;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      box-shadow:
+        0 4px 0 #9c9481,
+        inset 0 2px 2px rgba(255, 255, 255, 0.9);
+      min-width: 52px;
+    }
+
+    .hw-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #9c9481;
+    }
+
+    .screen-bezel {
+      background: linear-gradient(145deg, #2b2c30, #191a1c);
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.85),
+        0 2px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .puzzle-stage {
+      background: var(--screen-bg);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 14px 1fr 44px;
+      grid-template-rows: auto repeat(4, 54px) auto;
+      gap: 7px 6px;
+      align-items: center;
+    }
+
+    .top-bridge {
+      grid-column: 1 / 4;
+      height: 10px;
+      background: var(--rail-bg);
+      border: 1px solid #454a57;
+      border-radius: 999px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .left-channel {
+      grid-column: 1 / 2;
+      grid-row: 2 / 6;
+      height: 100%;
+      background: var(--rail-bg);
+      border: 1px solid #454a57;
+      border-radius: 999px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .lane-box {
+      grid-column: 2 / 3;
+      background: var(--slot-bg);
+      border: 2px solid #353944;
+      border-radius: 13px;
+      height: 52px;
+      padding: 5px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      align-items: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .lane-box.solved {
+      border-color: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+    }
+
+    .lane-slot {
+      height: 100%;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px dashed rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .disc {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.38);
+      box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.45);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .disc.red    { background: radial-gradient(circle at 32% 30%, #ff7b6b, #dc2626); }
+    .disc.green  { background: radial-gradient(circle at 32% 30%, #6ee79a, #16a34a); }
+    .disc.blue   { background: radial-gradient(circle at 32% 30%, #7dd3fc, #2563eb); }
+    .disc.yellow { background: radial-gradient(circle at 32% 30%, #fef08a, #eab308); }
+
+    .disc.selected {
+      transform: scale(1.13);
+      border-color: #ffffff;
+      box-shadow: 0 0 13px rgba(255, 255, 255, 0.9);
+    }
+
+    .right-rail-col {
+      grid-column: 3 / 4;
+      grid-row: 2 / 6;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--rail-bg);
+      border: 1px solid #454a57;
+      border-radius: 14px;
+      padding: 10px 4px;
+    }
+
+    .buffer-spot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #14161b;
+      border: 2px dashed #6b7280;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .buffer-spot .disc {
+      width: 28px;
+      height: 28px;
+    }
+
+    .rail-hint {
+      font-size: 9px;
+      font-weight: 800;
+      color: #9ca3af;
+      writing-mode: vertical-rl;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .bottom-bridge {
+      grid-column: 1 / 4;
+      height: 10px;
+      background: var(--rail-bg);
+      border: 1px solid #454a57;
+      border-radius: 999px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    .status-footer {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .status-pill {
+      background: rgba(0, 0, 0, 0.06);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 17, 15, 0.75);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(180deg, #faf7ef 0%, #e7e0ce 100%);
+      border-radius: 22px;
+      padding: 20px;
+      border: 3px solid #c9c1ad;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 21px;
+      font-weight: 900;
+      margin-bottom: 4px;
+      color: #252420;
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      color: #5f5c53;
+      margin-bottom: 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: rgba(0, 0, 0, 0.06);
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    .stat-box-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #66635a;
+      text-transform: uppercase;
+    }
+
+    .stat-box-val {
+      font-size: 20px;
+      font-weight: 900;
+      font-family: "Courier New", Courier, monospace;
+      color: #1f1e1b;
+      margin-top: 2px;
+    }
+
+    .primary-action-btn {
+      width: 100%;
+      background: linear-gradient(180deg, #43a047 0%, #2e7d32 100%);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1b5e20;
+    }
+
+    .primary-action-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #1b5e20;
+    }
+  </style>
+</head>
+<body>
+  <main class="console-wrapper" aria-label="Retro Színkirakó PRO Kézikonzol">
+    <div class="console-top-notch"></div>
+    <div class="console-body">
+      <div class="console-header-bar">
+        <div class="brand-label">
+          <span class="power-led"></span>
+          <span>COLOR SORT PRO</span>
+        </div>
+        <div class="header-actions">
+          <a href="../index.php" class="home-pill-btn">⬅ Főmenü</a>
+          <button id="sound-btn" class="sound-toggle-btn" type="button">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-text">Hang BE</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-row">
+        <div class="lcd-panel">
+          <span class="lcd-label">IDŐ</span>
+          <span id="hud-timer" class="lcd-val">00:00.0</span>
+        </div>
+        <div class="lcd-panel">
+          <span class="lcd-label">LÉPÉS</span>
+          <span id="hud-moves" class="lcd-val">0</span>
+        </div>
+        <button id="undo-btn" class="hw-btn" type="button" title="Utolsó lépés visszavonása">
+          <span>↶</span>
+          <span>Vissza</span>
+        </button>
+        <button id="restart-btn" class="hw-btn" type="button">
+          <span>↻</span>
+          <span>Új</span>
+        </button>
+      </div>
+
+      <div class="screen-bezel">
+        <div class="puzzle-stage" aria-label="4×4 sávos színkirakó pálya">
+          <div class="top-bridge"></div>
+          <div class="left-channel"></div>
+
+          <div id="lane-0" class="lane-box" data-lane="0">
+            <div class="lane-slot" data-lane="0" data-slot="0"></div>
+            <div class="lane-slot" data-lane="0" data-slot="1"></div>
+            <div class="lane-slot" data-lane="0" data-slot="2"></div>
+            <div class="lane-slot" data-lane="0" data-slot="3"></div>
+          </div>
+
+          <div class="right-rail-col">
+            <div id="buffer-spot" class="buffer-spot" title="Csúsztató segédhely (1 korong)" aria-label="Csúsztató segédhely"></div>
+            <span class="rail-hint">1 HELY • SÍN</span>
+          </div>
+
+          <div id="lane-1" class="lane-box" data-lane="1">
+            <div class="lane-slot" data-lane="1" data-slot="0"></div>
+            <div class="lane-slot" data-lane="1" data-slot="1"></div>
+            <div class="lane-slot" data-lane="1" data-slot="2"></div>
+            <div class="lane-slot" data-lane="1" data-slot="3"></div>
+          </div>
+
+          <div id="lane-2" class="lane-box" data-lane="2">
+            <div class="lane-slot" data-lane="2" data-slot="0"></div>
+            <div class="lane-slot" data-lane="2" data-slot="1"></div>
+            <div class="lane-slot" data-lane="2" data-slot="2"></div>
+            <div class="lane-slot" data-lane="2" data-slot="3"></div>
+          </div>
+
+          <div id="lane-3" class="lane-box" data-lane="3">
+            <div class="lane-slot" data-lane="3" data-slot="0"></div>
+            <div class="lane-slot" data-lane="3" data-slot="1"></div>
+            <div class="lane-slot" data-lane="3" data-slot="2"></div>
+            <div class="lane-slot" data-lane="3" data-slot="3"></div>
+          </div>
+
+          <div class="bottom-bridge"></div>
+        </div>
+      </div>
+
+      <div class="status-footer">
+        <span id="status-pill" class="status-pill">Rendezd egyszínűre a 4 sávot!</span>
+        <span>4 szín • 1 segédhely</span>
+      </div>
+    </div>
+  </main>
+
+  <div id="result-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="res-title">
+    <div class="modal-card">
+      <div style="font-size: 40px; margin-bottom: 6px;">🏆</div>
+      <h2 id="res-title" class="modal-title">Mesteri kirakás!</h2>
+      <p class="modal-sub">Mind a 4 sáv azonos színű korongokból áll.</p>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-box-label">Idő</div>
+          <div id="win-time" class="stat-box-val">00:00.0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-label">Lépések</div>
+          <div id="win-moves" class="stat-box-val">0</div>
+        </div>
+      </div>
+      <button id="modal-again-btn" class="primary-action-btn" type="button">Új menet ▶</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const COLORS = ["red", "green", "blue", "yellow"];
+      const LANE_COUNT = 4;
+      const LANE_CAP = 4;
+
+      const hudTimerEl = document.getElementById("hud-timer");
+      const hudMovesEl = document.getElementById("hud-moves");
+      const winTimeEl = document.getElementById("win-time");
+      const winMovesEl = document.getElementById("win-moves");
+      const statusPillEl = document.getElementById("status-pill");
+      const bufferSpotEl = document.getElementById("buffer-spot");
+      const resultModalEl = document.getElementById("result-modal");
+
+      const undoBtn = document.getElementById("undo-btn");
+      const restartBtn = document.getElementById("restart-btn");
+      const modalAgainBtn = document.getElementById("modal-again-btn");
+      const soundBtn = document.getElementById("sound-btn");
+      const soundIconEl = document.getElementById("sound-icon");
+      const soundTextEl = document.getElementById("sound-text");
+
+      let lanes = [[], [], [], []];
+      let bufferColor = null;
+      let selected = null;
+      let historyStack = [];
+      let moves = 0;
+      let elapsedMs = 0;
+      let timerStarted = false;
+      let solved = false;
+      let lastFrameTime = 0;
+      let rafId = null;
+      let soundEnabled = true;
+      let audioCtx = null;
+
+      function playTone(freq, duration, type, volume) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || "triangle";
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(volume || 0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        } catch (e) {}
+      }
+
+      function formatTime(ms) {
+        const totalTenths = Math.floor(ms / 100);
+        const tenths = totalTenths % 10;
+        const totalSec = Math.floor(totalTenths / 10);
+        const sec = totalSec % 60;
+        const min = Math.floor(totalSec / 60);
+        return String(min).padStart(2, "0") + ":" + String(sec).padStart(2, "0") + "." + tenths;
+      }
+
+      function updateTimerUi() {
+        const formatted = formatTime(elapsedMs);
+        hudTimerEl.textContent = formatted;
+        winTimeEl.textContent = formatted;
+      }
+
+      function tickTimer(now) {
+        rafId = null;
+        if (!timerStarted || solved) return;
+        elapsedMs += now - lastFrameTime;
+        lastFrameTime = now;
+        updateTimerUi();
+        rafId = requestAnimationFrame(tickTimer);
+      }
+
+      function startTimerIfNeeded() {
+        if (timerStarted || solved) return;
+        timerStarted = true;
+        lastFrameTime = performance.now();
+        if (!rafId) rafId = requestAnimationFrame(tickTimer);
+      }
+
+      function saveSnapshot() {
+        historyStack.push({
+          lanes: lanes.map(function (arr) { return arr.slice(); }),
+          bufferColor: bufferColor
+        });
+        if (historyStack.length > 60) historyStack.shift();
+      }
+
+      function isLaneSolved(laneArr) {
+        if (laneArr.length !== LANE_CAP) return false;
+        return laneArr[0] === laneArr[1] &&
+               laneArr[1] === laneArr[2] &&
+               laneArr[2] === laneArr[3];
+      }
+
+      function checkAllSolved() {
+        if (bufferColor !== null) return false;
+        for (let i = 0; i < LANE_COUNT; i++) {
+          if (!isLaneSolved(lanes[i])) return false;
+        }
+        return true;
+      }
+
+      function renderBoard() {
+        for (let l = 0; l < LANE_COUNT; l++) {
+          const laneBox = document.getElementById("lane-" + l);
+          laneBox.classList.toggle("solved", isLaneSolved(lanes[l]));
+          const slots = laneBox.querySelectorAll(".lane-slot");
+          for (let s = 0; s < LANE_CAP; s++) {
+            slots[s].innerHTML = "";
+            const color = lanes[l][s];
+            if (color) {
+              const disc = document.createElement("div");
+              disc.className = "disc " + color;
+              if (selected && selected.source === "lane" && selected.lane === l && selected.slot === s) {
+                disc.classList.add("selected");
+              }
+              slots[s].appendChild(disc);
+            }
+          }
+        }
+
+        bufferSpotEl.innerHTML = "";
+        if (bufferColor) {
+          const bDisc = document.createElement("div");
+          bDisc.className = "disc " + bufferColor;
+          if (selected && selected.source === "buffer") {
+            bDisc.classList.add("selected");
+          }
+          bufferSpotEl.appendChild(bDisc);
+        }
+
+        hudMovesEl.textContent = String(moves);
+        winMovesEl.textContent = String(moves);
+      }
+
+      function removeFromSource(sel) {
+        if (sel.source === "buffer") {
+          const col = bufferColor;
+          bufferColor = null;
+          return col;
+        }
+        const laneArr = lanes[sel.lane];
+        if (sel.slot >= 0 && sel.slot < laneArr.length) {
+          return laneArr.splice(sel.slot, 1)[0];
+        }
+        return null;
+      }
+
+      function handleLaneSlotClick(laneIdx, slotIdx) {
+        if (solved) return;
+        startTimerIfNeeded();
+
+        const hasDisc = slotIdx < lanes[laneIdx].length;
+
+        if (!selected) {
+          if (hasDisc) {
+            selected = { source: "lane", lane: laneIdx, slot: slotIdx };
+            playTone(520, 0.05, "sine", 0.08);
+            renderBoard();
+          }
+          return;
+        }
+
+        if (selected.source === "lane" && selected.lane === laneIdx && selected.slot === slotIdx) {
+          selected = null;
+          renderBoard();
+          return;
+        }
+
+        if (hasDisc) {
+          selected = { source: "lane", lane: laneIdx, slot: slotIdx };
+          playTone(520, 0.05, "sine", 0.08);
+          renderBoard();
+          return;
+        }
+
+        if (lanes[laneIdx].length >= LANE_CAP) {
+          statusPillEl.textContent = "Ez a sáv már tele van (4/4)!";
+          playTone(220, 0.08, "sawtooth", 0.08);
+          return;
+        }
+
+        saveSnapshot();
+        const movingColor = removeFromSource(selected);
+        if (movingColor) {
+          lanes[laneIdx].push(movingColor);
+          moves += 1;
+          selected = null;
+          statusPillEl.textContent = "Rendezd egyszínűre a 4 sávot!";
+          playTone(640, 0.06, "triangle", 0.09);
+          renderBoard();
+
+          if (checkAllSolved()) {
+            solved = true;
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            updateTimerUi();
+            statusPillEl.textContent = "Kész! Mind a 4 sáv egyszínű!";
+            playTone(880, 0.16, "triangle", 0.13);
+            resultModalEl.classList.add("open");
+          }
+        }
+      }
+
+      function handleBufferClick() {
+        if (solved) return;
+        startTimerIfNeeded();
+
+        if (!selected) {
+          if (bufferColor) {
+            selected = { source: "buffer" };
+            playTone(520, 0.05, "sine", 0.08);
+            renderBoard();
+          }
+          return;
+        }
+
+        if (selected.source === "buffer") {
+          selected = null;
+          renderBoard();
+          return;
+        }
+
+        if (bufferColor !== null) {
+          selected = { source: "buffer" };
+          playTone(520, 0.05, "sine", 0.08);
+          renderBoard();
+          return;
+        }
+
+        saveSnapshot();
+        const movingColor = removeFromSource(selected);
+        if (movingColor) {
+          bufferColor = movingColor;
+          moves += 1;
+          selected = null;
+          playTone(620, 0.06, "triangle", 0.09);
+          renderBoard();
+        }
+      }
+
+      function shuffleBoard() {
+        const pool = [];
+        COLORS.forEach(function (c) {
+          pool.push(c, c, c, c);
+        });
+
+        let attempts = 0;
+        let hasSolvedLane = true;
+        while ((checkAllSolved() || hasSolvedLane) && attempts < 30) {
+          for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const tmp = pool[i];
+            pool[i] = pool[j];
+            pool[j] = tmp;
+          }
+          lanes = [
+            pool.slice(0, 4),
+            pool.slice(4, 8),
+            pool.slice(8, 12),
+            pool.slice(12, 16)
+          ];
+          hasSolvedLane = lanes.some(isLaneSolved);
+          attempts += 1;
+        }
+
+        bufferColor = null;
+        selected = null;
+        historyStack = [];
+        moves = 0;
+        elapsedMs = 0;
+        timerStarted = false;
+        solved = false;
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        resultModalEl.classList.remove("open");
+        statusPillEl.textContent = "Rendezd egyszínűre a 4 sávot!";
+        updateTimerUi();
+        renderBoard();
+      }
+
+      document.querySelectorAll(".lane-slot").forEach(function (slotEl) {
+        slotEl.addEventListener("click", function () {
+          const l = parseInt(slotEl.getAttribute("data-lane"), 10);
+          const s = parseInt(slotEl.getAttribute("data-slot"), 10);
+          handleLaneSlotClick(l, s);
+        });
+      });
+
+      bufferSpotEl.addEventListener("click", handleBufferClick);
+
+      undoBtn.addEventListener("click", function () {
+        if (solved || historyStack.length === 0) return;
+        const prev = historyStack.pop();
+        lanes = prev.lanes;
+        bufferColor = prev.bufferColor;
+        selected = null;
+        moves += 1;
+        playTone(420, 0.05, "sine", 0.08);
+        renderBoard();
+      });
+
+      restartBtn.addEventListener("click", function () {
+        playTone(500, 0.06, "sine", 0.09);
+        shuffleBoard();
+      });
+
+      modalAgainBtn.addEventListener("click", function () {
+        playTone(500, 0.06, "sine", 0.09);
+        shuffleBoard();
+      });
+
+      soundBtn.addEventListener("click", function () {
+        soundEnabled = !soundEnabled;
+        soundIconEl.textContent = soundEnabled ? "🔊" : "🔇";
+        soundTextEl.textContent = soundEnabled ? "Hang BE" : "Hang KI";
+        if (soundEnabled) playTone(580, 0.06, "sine", 0.09);
+      });
+
+      window.addEventListener("DOMContentLoaded", shuffleBoard);
+    })();
+  </script>
+ 
+</body>
+</html>
