@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Retro Szín-forgató (Rubik-négyzet)</title>
+  <style>
+    :root {
+      --bg-page: #181a1f;
+      --console-shadow: #9e9689;
+      --bezel: #363940;
+      --screen-bg: #1e242b;
+      --screen-card: #28303a;
+      --accent: #f59e0b;
+      --text-light: #f3f4f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: var(--bg-page);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 10px;
+    }
+    .console {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(145deg, #e0d9cc, #c7bfb0);
+      border-radius: 26px 26px 46px 26px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.65), inset 0 -6px 0 var(--console-shadow);
+      border: 3px solid #b5ad9e;
+    }
+    .brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 8px 8px;
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: #4a463f;
+      letter-spacing: 0.8px;
+    }
+    .screen-bezel {
+      background: var(--bezel);
+      border-radius: 16px 16px 32px 16px;
+      padding: 12px;
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.6);
+    }
+    .screen {
+      background: var(--screen-bg);
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--screen-card);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    /* Célminta (kicsi 3x3 rács felül) */
+    .target-box {
+      background: #14181d;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid #374151;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .target-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #9ca3af;
+      text-transform: uppercase;
+      line-height: 1.3;
+    }
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 22px);
+      grid-template-rows: repeat(3, 22px);
+      gap: 3px;
+    }
+    .t-cell {
+      border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    /* Játéktábla (nagy 3x3 rács + 4 forgatógomb a metszéspontokon) */
+    .board-wrapper {
+      position: relative;
+      width: 264px;
+      height: 264px;
+      background: #14181d;
+      padding: 10px;
+      border-radius: 16px;
+      border: 2px solid #374151;
+    }
+    .play-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+      height: 100%;
+    }
+    .p-cell {
+      border-radius: 12px;
+      border: 3px solid rgba(255,255,255,0.25);
+      box-shadow: inset 0 -4px 0 rgba(0,0,0,0.28);
+      transition: background-color 0.15s, transform 0.15s;
+    }
+    .p-cell.matched {
+      border-color: #ffffff;
+    }
+
+    /* A 4 forgatógomb a 2x2-es blokkok közepén */
+    .rot-btn {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #1f242d;
+      color: #fbbf24;
+      border: 3px solid #fbbf24;
+      font-size: 1.3rem;
+      font-weight: 900;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.75);
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, background 0.15s;
+      z-index: 10;
+    }
+    .rot-btn:active {
+      transform: translate(-50%, -50%) scale(0.9) rotate(45deg);
+      background: #fbbf24;
+      color: #1f242d;
+    }
+    /* Pozíciók a 3x3 rács 4 belső metszéspontján */
+    .rot-tl { top: 35.5%; left: 35.5%; }
+    .rot-tr { top: 35.5%; left: 64.5%; }
+    .rot-bl { top: 64.5%; left: 35.5%; }
+    .rot-br { top: 64.5%; left: 64.5%; }
+
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+    }
+    .new-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: #3b82f6;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #1d4ed8;
+    }
+    .new-btn:active { transform: translateY(3px); box-shadow: none; }
+
+    /* Győzelmi ablak (#win-modal - bridge.js kompatibilis!) */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; justify-content: center; align-items: center; z-index: 5000; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #1f242d; border: 3px solid #10b981; border-radius: 20px;
+      padding: 20px; max-width: 350px; width: 100%; text-align: center; color: #fff;
+    }
+    .modal-card h2 { color: #10b981; margin-bottom: 10px; }
+    .stat-row {
+      display: flex; justify-content: space-between; background: #14181f;
+      padding: 10px 14px; border-radius: 10px; margin: 8px 0; font-weight: 800;
+    }
+    .modal-btn {
+      margin-top: 12px; width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: #10b981; color: #052e16; font-weight: 900; font-size: 1rem; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="console">
+    <div class="brand">
+      <span>COLOR ROTATOR 3×3</span>
+      <span>RUBIK-NÉGYZET</span>
+    </div>
+
+    <div class="screen-bezel">
+      <div class="screen">
+        <div class="hud">
+          <span>LÉPÉS: <span id="hud-moves" style="color:#f59e0b;">0</span></span>
+          <span>IDŐ: <span id="hud-timer" style="color:#10b981;">00:00.0</span></span>
+          <button onclick="toggleMute()" id="mute-btn" style="background:none;border:none;color:#fff;font-size:1rem;cursor:pointer;">🔊</button>
+        </div>
+
+        <div class="target-box">
+          <div class="target-label">CÉLMINTA<br><span style="color:#f59e0b;font-size:0.75rem;">Ezt rakd ki!</span></div>
+          <div class="target-grid" id="target-grid"></div>
+        </div>
+
+        <div class="board-wrapper">
+          <div class="play-grid" id="play-grid"></div>
+          <button class="rot-btn rot-tl" onclick="rotateBlock(0)" title="Bal-felső forgatás">↻</button>
+          <button class="rot-btn rot-tr" onclick="rotateBlock(1)" title="Jobb-felső forgatás">↻</button>
+          <button class="rot-btn rot-bl" onclick="rotateBlock(3)" title="Bal-alsó forgatás">↻</button>
+          <button class="rot-btn rot-br" onclick="rotateBlock(4)" title="Jobb-alsó forgatás">↻</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="new-btn" onclick="initGame()">🔄 Új keverés</button>
+    </div>
+  </div>
+
+  <!-- Győzelmi ablak -->
+  <div class="modal-backdrop" id="win-modal">
+    <div class="modal-card">
+      <h2>🎉 Minta kirakva!</h2>
+      <div class="stat-row"><span>Megoldási idő:</span><span id="win-time">00:00.0</span></div>
+      <div class="stat-row"><span>Forgatások száma:</span><span id="win-moves">0</span></div>
+      <button class="modal-btn" onclick="initGame()">Következő feladvány ▶</button>
+    </div>
+  </div>
+
+  <script>
+    const TILE_COLORS = [
+      '#ef4444', // Piros (3 db)
+      '#10b981', // Zöld (3 db)
+      '#3b82f6'  // Kék (3 db)
+    ];
+
+    let targetBoard = [];
+    let currentBoard = [];
+    let moves = 0;
+    let startTime = null;
+    let timerInterval = null;
+    let solved = false;
+    let muted = false;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(freq, dur = 0.08, type = 'triangle') {
+      if (muted) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    }
+    function toggleMute() {
+      muted = !muted;
+      document.getElementById('mute-btn').textContent = muted ? '🔇' : '🔊';
+    }
+
+    function formatTime(ms) {
+      const totalSec = ms / 1000;
+      const m = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const s = Math.floor(totalSec % 60).toString().padStart(2, '0');
+      const d = Math.floor((ms % 1000) / 100);
+      return `${m}:${s}.${d}`;
+    }
+
+    function startTimer() {
+      if (startTime) return;
+      startTime = Date.now();
+      timerInterval = setInterval(() => {
+        document.getElementById('hud-timer').textContent = formatTime(Date.now() - startTime);
+      }, 100);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    // 2x2-es blokk forgatása óramutató járásával megegyezően a 3x3 tömbben
+    function applyRotation(arr, topLeftIdx) {
+      const a = topLeftIdx;
+      const b = topLeftIdx + 1;
+      const c = topLeftIdx + 3;
+      const d = topLeftIdx + 4;
+      const temp = arr[a];
+      arr[a] = arr[c];
+      arr[c] = arr[d];
+      arr[d] = arr[b];
+      arr[b] = temp;
+    }
+
+    function initGame() {
+      stopTimer();
+      startTime = null;
+      solved = false;
+      moves = 0;
+      document.getElementById('hud-moves').textContent = '0';
+      document.getElementById('hud-timer').textContent = '00:00.0';
+      document.getElementById('win-modal').classList.remove('open');
+
+      // 3 piros, 3 zöld, 3 kék véletlen sorrendben -> ez lesz a célminta
+      targetBoard = [0, 0, 0, 1, 1, 1, 2, 2, 2].sort(() => Math.random() - 0.5);
+      currentBoard = [...targetBoard];
+
+      // Garantáltan megoldható keverés (7 véletlen forgatás)
+      const pivots = [0, 1, 3, 4];
+      let lastPivot = -1;
+      for (let i = 0; i < 7; i++) {
+        let p = pivots[Math.floor(Math.random() * pivots.length)];
+        if (p === lastPivot) p = pivots[(pivots.indexOf(p) + 1) % 4];
+        applyRotation(currentBoard, p);
+        lastPivot = p;
+      }
+
+      // Ha véletlenül megegyezne a célmintával, forgatunk még egyet
+      if (currentBoard.every((v, i) => v === targetBoard[i])) {
+        applyRotation(currentBoard, 0);
+      }
+
+      renderBoards();
+    }
+
+    function rotateBlock(pivotIdx) {
+      if (solved) return;
+      startTimer();
+      beep(440 + pivotIdx * 40, 0.08);
+      applyRotation(currentBoard, pivotIdx);
+      moves++;
+      document.getElementById('hud-moves').textContent = moves;
+      renderBoards();
+
+      if (currentBoard.every((v, i) => v === targetBoard[i])) {
+        solved = true;
+        stopTimer();
+        const elapsedStr = formatTime(Date.now() - startTime);
+        beep(660, 0.12); setTimeout(() => beep(880, 0.22), 130);
+
+        document.getElementById('win-time').textContent = elapsedStr;
+        document.getElementById('win-moves').textContent = moves;
+        document.getElementById('win-modal').classList.add('open');
+      }
+    }
+
+    function renderBoards() {
+      const tGrid = document.getElementById('target-grid');
+      tGrid.innerHTML = targetBoard.map(c =>
+        `<div class="t-cell" style="background:${TILE_COLORS[c]};"></div>`
+      ).join('');
+
+      const pGrid = document.getElementById('play-grid');
+      pGrid.innerHTML = currentBoard.map((c, idx) => {
+        const isMatch = c === targetBoard[idx];
+        return `<div class="p-cell ${isMatch ? 'matched' : ''}" style="background:${TILE_COLORS[c]};"></div>`;
+      }).join('');
+    }
+
+    initGame();
+  </script>
+  <script src="../bridge.js"></script>
+</body>
+</html>
